@@ -14,12 +14,12 @@ import { Server } from 'socket.io';
 import 'dotenv/config';
 
 const __dirname=path.dirname(fileURLToPath(import.meta.url));
-app.get('/', (_req, res) => {res.sendFile(path.join(__dirname, 'index.html'));
 const ROOT=path.resolve(__dirname,'..');
 const PORT=Number(process.env.PORT||3000);
 const SECRET=process.env.JWT_SECRET||'';
 if(SECRET.length<32) throw new Error('Set JWT_SECRET to a random secret of at least 32 characters.');
 const app=express(),server=http.createServer(app);
+app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.set('trust proxy',1);
 const origin=process.env.CLIENT_ORIGIN||process.env.RENDER_EXTERNAL_URL||`http://localhost:${PORT}`;
 app.use(helmet({contentSecurityPolicy:false}));

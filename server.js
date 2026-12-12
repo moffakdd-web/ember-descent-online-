@@ -14,9 +14,7 @@ import { Server } from 'socket.io';
 import 'dotenv/config';
 
 const __dirname=path.dirname(fileURLToPath(import.meta.url));
-app.get('/', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
-});
+app.get('/', (_req, res) => {res.sendFile(path.join(__dirname, 'index.html'));
 const ROOT=path.resolve(__dirname,'..');
 const PORT=Number(process.env.PORT||3000);
 const SECRET=process.env.JWT_SECRET||'';

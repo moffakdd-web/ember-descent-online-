@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Ember Descent — v1.3 Shared Realms</title>
+<meta name="claude:search" content="Ember Descent is a top-down 2D action RPG roguelite with dodge-roll combat, room-by-room dungeons, boon upgrades, three switchable weapon forms (blade, spear, boomerang chakram) and a multi-phase boss fight. Fight imps, archers and brutes, level up and descend to the Ash Colossus. Touch, keyboard and gamepad controls.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bt:rgba(200,220,255,.13);--bd:rgba(200,220,255,.35);--tx:#dfe8f5}
+html,body{margin:0;height:100%;background:#05070c;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%;object-fit:contain}
+#jb{position:fixed;display:none;width:110px;height:110px;border-radius:50%;border:2px solid var(--bd);background:var(--bt);pointer-events:none}
+#jk{position:absolute;left:30px;top:30px;width:50px;height:50px;border-radius:50%;background:rgba(220,235,255,.45)}
+.R{position:fixed;right:0;bottom:0;width:280px;height:260px}
+.R b{position:absolute;border-radius:50%;background:var(--bt);border:1.5px solid var(--bd);color:var(--tx);display:flex;align-items:center;justify-content:center;font:26px Georgia,serif;opacity:.75}
+.R b.on{background:rgba(200,225,255,.4)}
+.R [data-k=a]{width:104px;height:104px;right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));font-size:36px}
+.R [data-k=s]{width:72px;height:72px;right:calc(136px + env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.R [data-k=p]{width:72px;height:72px;right:calc(22px + env(safe-area-inset-right,0px));bottom:calc(138px + env(safe-area-inset-bottom,0px))}
+.R [data-k=w]{width:60px;height:60px;right:calc(126px + env(safe-area-inset-right,0px));bottom:calc(126px + env(safe-area-inset-bottom,0px))}
+
+#netmenu{position:fixed;z-index:8;left:50%;top:54%;transform:translate(-50%,-50%);width:min(420px,88vw);padding:18px;border:1px solid rgba(166,210,255,.4);border-radius:18px;background:rgba(5,10,22,.94);box-shadow:0 18px 60px #000b;color:#eaf2ff;font:15px system-ui;display:block;text-align:center}
+#netmenu h2{margin:2px 0 6px;font:26px Georgia;color:#ffe0a4;letter-spacing:2px}
+#netmenu p{color:#9fb4d0;margin:6px 0 14px;font-size:13px}
+#netmenu button,#netmenu input{box-sizing:border-box;border:1px solid #536d92;border-radius:10px;background:#17243a;color:#eef5ff;padding:12px;font:600 14px system-ui}
+#netmenu button{cursor:pointer;margin:4px;min-width:44%}
+#netmenu button.primary{background:linear-gradient(135deg,#9a552e,#d58b48);border-color:#e6ad72;color:#160e08}
+#netmenu input{width:60%;text-transform:uppercase;letter-spacing:2px}
+#netstatus{min-height:22px;color:#9fe8c2;font-size:12px;margin-top:8px}
+#netcode{font:bold 26px monospace;color:#ffe0a4;letter-spacing:5px;display:none;margin:10px}
+@media(max-height:520px){#netmenu{top:52%;padding:10px;width:min(460px,90vw)}#netmenu h2{font-size:20px}#netmenu p{margin:3px}}
+
+#gamepanel{position:fixed;z-index:7;left:10px;top:10px;display:none;gap:6px;flex-wrap:wrap;max-width:62vw;font:12px system-ui}
+#gamepanel button,#chatbox input{background:#101b30eF;color:#eaf3ff;border:1px solid #627da5;border-radius:8px;padding:8px;font:600 12px system-ui}
+#chatbox{position:fixed;z-index:7;right:8px;top:8px;width:min(245px,48vw);display:none;background:#08111de8;border:1px solid #55708f;border-radius:10px;padding:8px;font:12px system-ui;color:#eaf3ff}
+#chatlog{height:90px;overflow:auto;white-space:pre-wrap;color:#c5d8f0;margin-bottom:6px}
+#chatbox input{width:65%;padding:7px}
+#shopPanel{position:fixed;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);display:none;width:min(340px,88vw);padding:14px;background:#07101ff5;border:1px solid #b58b56;border-radius:14px;color:#f4e5c8;font:14px system-ui}
+#shopPanel button{display:block;width:100%;margin:6px 0;padding:10px;border-radius:8px;background:#1a2940;color:#fff;border:1px solid #7186a3}
+#classPick{margin:8px 0;padding:10px;border-radius:9px;background:#14233a;color:#fff;border:1px solid #647da2;width:90%}
+#questLine{font-size:12px;color:#f6cf88;margin:8px 0}
+
+#accountPanel{position:fixed;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,92vw);max-height:88vh;overflow:auto;box-sizing:border-box;padding:18px;border:1px solid #8ca6c8;border-radius:16px;background:#07101ff5;color:#edf4ff;font:14px system-ui;box-shadow:0 20px 70px #000c}
+#accountPanel h2{margin:0 0 8px;color:#ffe0a4;font:25px Georgia}#accountPanel input,#accountPanel button{box-sizing:border-box;margin:4px 2px;padding:10px;border-radius:8px;border:1px solid #607b9d;background:#17243a;color:#fff;font:13px system-ui}#accountPanel input{width:46%}#accountPanel button{cursor:pointer}#accountPanel .wide{width:100%}#accountPanel .row{display:flex;flex-wrap:wrap;gap:4px;margin:7px 0}#accountPanel small{color:#a8bdd7}#accountMsg{min-height:20px;color:#a8e8c3}#accountPanel hr{border-color:#344862}#accountPanel button.primary{background:#a86636;color:#160d06;font-weight:bold}
+</style></head><body>
+
+<div id="accountPanel"><h2>EMBER DESCENT • ONLINE</h2><small>Central account, cloud save, persistent friends and hosted rooms.</small><div class="row"><input id="accUser" maxlength="18" minlength="3" autocomplete="username" placeholder="Username (3–18 letters/numbers/_)"><input id="accPass" type="password" maxlength="72" minlength="10" autocomplete="current-password" placeholder="Password (10+ characters)"></div><div class="row"><button class="primary" id="accLogin">SIGN IN</button><button id="accRegister">CREATE ACCOUNT</button><button id="accOffline">OFFLINE MODE</button></div><div id="accountMsg">Sign in or create an account to use online features.</div><div id="onlineTools" style="display:none"><hr><div class="row"><button id="cloudLoad">LOAD CLOUD SAVE</button><button id="cloudSave">SAVE PROGRESS</button><button id="roomRefresh">REFRESH PUBLIC ROOMS</button><button id="inventoryOpen">INVENTORY / 120 ITEMS</button></div><div class="row"><input id="roomName" placeholder="Room name"><button id="roomPublic">CREATE PUBLIC ROOM</button><button id="roomSafe">OPEN SAFE ROOM</button><button id="roomPrivate">CREATE PRIVATE ROOM</button></div><div class="row"><input id="friendName" placeholder="Friend username"><button id="friendAdd">ADD FRIEND</button></div><div id="friendList"><small>Friends load after sign in.</small></div><div class="row"><input id="guildName" placeholder="Guild name"><button id="guildCreate">CREATE GUILD</button></div><div class="row"><input id="reportUser" placeholder="Report username"><input id="reportReason" placeholder="Reason (8+ chars)"><button id="reportSend">REPORT PLAYER</button></div><div id="publicRooms"></div><div id="accountExtra"></div></div></div><canvas id="c"></canvas>
+<div id="netmenu">
+ <h2>EMBER DESCENT</h2>
+ <p>CO-OP ONLINE • HERO CLASSES • DAILY CONTRACTS</p><select id="classPick"><option value="vanguard">Vanguard — sturdy melee</option><option value="ranger">Ranger — fast ranged</option><option value="arcanist">Arcanist — powerful Nova</option><option value="warden">Warden — healing and defense</option></select><div id="questLine"></div>
+ <button class="primary" id="soloBtn">PLAY SOLO</button>
+ <button id="hostBtn">CREATE ONLINE ROOM</button>
+ <div id="netcode"></div>
+ <div><input id="joinCode" maxlength="7" placeholder="7-CHAR ROOM CODE"><button id="joinBtn">JOIN</button></div>
+ <div id="netstatus">Choose solo play or create a room for a friend.</div>
+</div>
+<div id="gamepanel"><button id="shopBtn">SHOP</button><button id="questBtn">DAILY QUEST</button><button id="inviteBtn">INVITE FRIEND</button><button id="chatToggle">CHAT</button></div>
+<div id="chatbox"><div id="chatlog">Online party chat</div><input id="chatInput" maxlength="90" placeholder="Message..."><button id="chatSend">SEND</button></div>
+<div id="inventoryPanel" style="display:none;position:fixed;z-index:12;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,90vw);max-height:75vh;overflow:auto;padding:14px;background:#07101ff5;border:1px solid #b58b56;border-radius:14px;color:#f4e5c8;font:13px system-ui"><b>EMBER ARMORY • 120 ITEMS</b><div id="inventoryContent"></div><button id="inventoryClose">CLOSE</button></div><div id="shopPanel"><b>EMBER MARKET</b><div id="shopGold"></div><button data-buy="heal">Healing flask — 25 gold</button><button data-buy="damage">Tempered edge (+10% damage) — 60 gold</button><button data-buy="health">Vital charm (+20 max HP) — 55 gold</button><button data-buy="dash">Swift boots (+1 dash) — 75 gold</button><button id="shopClose">Close</button></div>
+<div id="jb"><div id="jk"></div></div>
+<div class="R"><b data-k="a">⚔</b><b data-k="s">»</b><b data-k="p">✹</b><b data-k="w">⟳</b></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const C=document.getElementById('c'),X=C.getContext('2d'),W=960,H=540,TAU=6.2832;C.width=W;C.height=H;
+const rnd=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ad=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+const AX=70,AY=130,AW=820,AH=360,CX=AX+AW/2;
+// ---------- input ----------
+const K={},Pr={},pr={},I={};let anyKey=0,jx=0,jy=0,jp=null,pg={},pgp={};
+const km={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',KeyJ:'a',KeyZ:'a',Space:'a',KeyK:'s',KeyX:'s',ShiftLeft:'s',KeyL:'p',KeyC:'p',KeyQ:'w',Digit1:'1',Digit2:'2',Digit3:'3'};
+function press(k){if(!K[k])Pr[k]=1;K[k]=1;audio();anyKey=1}
+addEventListener('keydown',e=>{const k=km[e.code];if(k){e.preventDefault();press(k)}else{audio();anyKey=1}});
+addEventListener('keyup',e=>{const k=km[e.code];if(k)K[k]=0});
+document.querySelectorAll('.R [data-k]').forEach(b=>{const k=b.dataset.k;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.setPointerCapture(e.pointerId);press(k);b.classList.add('on')});
+ for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{K[k]=0;b.classList.remove('on')})});
+const jb=document.getElementById('jb'),jk=document.getElementById('jk');
+function cpos(e){const r=C.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);return{x:(e.clientX-r.left-(r.width-W*s)/2)/s,y:(e.clientY-r.top-(r.height-H*s)/2)/s}}
+addEventListener('pointerdown',e=>{audio();anyKey=1;
+ if(state=='boon'){const q=cpos(e);for(let i=0;i<3;i++){const x=105+i*260;if(q.x>x&&q.x<x+240&&q.y>150&&q.y<420)choose(i)}return}
+ if(e.pointerType!='mouse'&&e.clientX<innerWidth*.5&&!jp){jp={id:e.pointerId,x:e.clientX,y:e.clientY};jb.style.cssText=`display:block;left:${e.clientX-55}px;top:${e.clientY-55}px`}});
+addEventListener('pointermove',e=>{if(!jp||e.pointerId!=jp.id)return;let dx=e.clientX-jp.x,dy=e.clientY-jp.y;const m=Math.hypot(dx,dy);if(m>55){dx*=55/m;dy*=55/m}jx=dx/55;jy=dy/55;jk.style.transform=`translate(${dx}px,${dy}px)`});
+for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{if(jp&&e.pointerId==jp.id){jp=null;jx=jy=0;jb.style.display='none';jk.style.transform=''}});
+addEventListener('blur',()=>{for(const k in K)K[k]=0;document.querySelectorAll('.R b').forEach(b=>b.classList.remove('on'))});
+function poll(){pgp=pg;pg={};const gp=[...(navigator.getGamepads?navigator.getGamepads():[])].find(x=>x&&x.connected);if(!gp)return;const b=i=>gp.buttons[i]&&gp.buttons[i].pressed,a=gp.axes;
+ pg.gx=Math.abs(a[0])>.2?a[0]:0;pg.gy=Math.abs(a[1])>.2?a[1]:0;pg.l=b(14)||a[0]<-.6;pg.r=b(15)||a[0]>.6;pg.a=b(2)||b(7);pg.s=b(0)||b(5);pg.p=b(3)||b(6);pg.w=b(4)||b(1);if(b(0)||b(2)||b(9))anyKey=1}
+// ---------- audio ----------
+let A,master;function audio(){if(A){if(A.state=='suspended')A.resume();return}try{A=new(window.AudioContext||webkitAudioContext)();master=A.createGain();master.gain.value=.72;master.connect(A.destination)}catch(e){return}}
+function tone(f,d,ty='sine',v=.15,sl=0){if(!A)return;const n=A.currentTime,o=A.createOscillator(),g=A.createGain();o.type=ty;o.frequency.setValueAtTime(f,n);if(sl)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+sl),n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(A.destination);o.start();o.stop(n+d)}
+function noise(d,v,f0,f1){if(!A)return;const n=A.currentTime,m=A.sampleRate*d|0,b=A.createBuffer(1,m,A.sampleRate),a=b.getChannelData(0);for(let i=0;i<m;i++)a[i]=Math.random()*2-1;const s=A.createBufferSource();s.buffer=b;const f=A.createBiquadFilter();f.type='bandpass';f.frequency.setValueAtTime(f0,n);f.frequency.exponentialRampToValueAtTime(f1,n+d);const g=A.createGain();g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);s.connect(f).connect(g).connect(A.destination);s.start()}
+const S={slash:()=>{noise(.09,.20,2600,520);tone(180,.08,'triangle',.08,110)},spear:()=>{noise(.12,.22,1800,260);tone(310,.11,'sawtooth',.07,-190)},throw:()=>{tone(760,.09,'triangle',.10,-360);noise(.07,.10,2400,900)},hit:()=>{noise(.075,.30,1500,180);tone(105,.12,'square',.13,-55);tone(620,.045,'triangle',.05,-180)},dash:()=>{noise(.16,.22,500,2400);tone(240,.12,'sine',.07,420)},
+ hurt:()=>{tone(125,.22,'sawtooth',.14,-90);noise(.16,.24,800,120)},kill:()=>{noise(.16,.22,1000,180);tone(440,.16,'triangle',.10,260)},nova:()=>{noise(.36,.30,900,55);tone(68,.42,'sine',.23,-30);tone(420,.18,'triangle',.08,-280)},
+ boon:()=>[440,554,659,880].forEach((f,i)=>setTimeout(()=>tone(f,.22,'triangle',.075),i*65)),door:()=>{noise(.20,.14,220,650);tone(90,.2,'sine',.10,80)},lvl:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,'triangle',.085),i*65)),
+ boss:()=>{tone(58,.45,'sawtooth',.13,-18);noise(.32,.18,320,65)},land:()=>{noise(.10,.22,500,90);tone(95,.1,'sine',.10,-35)},die:()=>{tone(220,.65,'sawtooth',.13,-170);noise(.5,.2,600,70)}};
+// ---------- data ----------
+const PAL=[['#1c2740','#121a2e','#5ea3c8'],['#2a2a44','#181830','#9b7bff'],['#1f3a35','#0f2420','#4fe0b0'],['#3a2a30','#21161c','#ff8a6a'],['#3a1c1c','#1a0d0d','#ff5a3a']];
+const TY={imp:{hp:5,sp:105,r:14,g:3,xp:3},arch:{hp:4,sp:70,r:13,g:4,xp:4},brute:{hp:18,sp:55,r:22,g:8,xp:8},boss:{hp:170,sp:0,r:46,g:60,xp:0}};
+const BO=[['Might','+25% damage',p=>p.m.dmg+=.25],['Vigor','+30 max HP and heal',p=>{p.mh+=30;p.hp=Math.min(p.mh,p.hp+30)}],['Swift','+12% move speed',p=>p.m.spd+=.12],['Second Wind','+1 dash charge',p=>p.dmax++],['Predator','+15% crit chance',p=>p.m.crit+=.15],['Leech','Heal 3 on every kill',p=>p.m.leech+=3],['Wide Reach','+25% weapon reach',p=>p.m.reach+=.25],['Ember Heart','Nova charges faster',p=>p.m.meter+=.6],['Quick Hands','+18% attack speed',p=>p.m.aspd+=.18],
+['Iron Skin','Take 12% less damage',p=>p.m.armor=Math.min(.45,p.m.armor+.12)],
+['Treasure Sense','Gain 30% more gold',p=>p.m.gold+=.30],
+['Vital Spark','Restore 20 HP and gain 10 max HP',p=>{p.mh+=10;p.hp=Math.min(p.mh,p.hp+20)}],
+['Focused Edge','+10% damage and +5% critical chance',p=>{p.m.dmg+=.10;p.m.crit+=.05}],
+['Fleet Foot','Dash recharges 20% faster',p=>p.m.recharge+=.20],
+['Executioner','+35% damage to enemies below half health',p=>p.m.execute=.35],
+['Arcane Battery','Nova meter fills 35% faster',p=>p.m.meter+=.35],
+['Titan Grip','+30% knockback strength',p=>p.m.knock=1.3],
+['Battle Rhythm','+12% attack speed and +8% movement',p=>{p.m.aspd+=.12;p.m.spd+=.08}],
+['Phoenix Core','Revive once with 35% health',p=>p.m.revive=1],
+['Aegis','Gain a shield that blocks the next hit every 22 seconds',p=>p.m.aegis=1],
+['Scavenger','Enemies drop extra gold and healing orbs',p=>p.m.gold+=.20],
+['Overcharge','Critical hits deal triple damage',p=>p.m.critD=3],
+['Longstride','+18% weapon reach and dash distance',p=>{p.m.reach+=.18;p.m.dash=1.18}],
+['Soul Link','Heal 1.5 HP whenever you hit an enemy',p=>p.m.leech+=1.5],
+['Storm Edge','+15% damage and +10% critical chance',p=>{p.m.dmg+=.15;p.m.crit+=.10}]];
+let state='title',t=0,sh=0,hs=0,flash=0,room=0,rs='',rt=0,gold=0,pow=0,emb=0,sel=0,eT=0,toastM='',toastT=0,E=[],B=[],Pj=[],ps=[],fx=[],obs=[],stones=[],opts=[],P;
+try{pow=+localStorage.ashenPow||0}catch(e){}
+
+const toast=m=>{toastM=m;toastT=2.6};
+// ---------- online co-op (PeerJS data channel) ----------
+let selectedClass='vanguard';
+const DAILY_KEY='ember_daily_v1';
+function dailyData(){try{let d=JSON.parse(localStorage.getItem(DAILY_KEY)||'{}');if(d.day!==new Date().toDateString())d={day:new Date().toDateString(),kills:0,rooms:0,claimed:false};return d}catch(e){return {day:new Date().toDateString(),kills:0,rooms:0,claimed:false}}}
+let daily=dailyData();
+function saveDaily(){try{localStorage.setItem(DAILY_KEY,JSON.stringify(daily))}catch(e){}}
+function updateQuest(){const el=document.getElementById('questLine');if(el)el.textContent='DAILY: Defeat 15 foes ('+daily.kills+'/15) • Reward: 80 gold'+(daily.claimed?' • CLAIMED':'')}
+const NM={peer:null,conn:null,mode:'solo',remote:null,remotes:{},last:0,code:'',started:false};
+const menu=document.getElementById('netmenu'),netstatus=document.getElementById('netstatus'),netcodeEl=document.getElementById('netcode');
+function netStatus(v){netstatus.textContent=v}
+function netStartRun(){if(NM.started)return;NM.started=true;menu.style.display='none';selectedClass=document.getElementById('classPick').value;newRun();showGameUI();toast('ONLINE CO-OP READY')}
+function showGameUI(){document.getElementById('gamepanel').style.display='flex';updateQuest()}
+function chatMessage(msg,local=false){const log=document.getElementById('chatlog');const line=(local?'You: ':'Friend: ')+msg;log.textContent+='\\n'+line;log.scrollTop=log.scrollHeight}
+function sendChat(){const el=document.getElementById('chatInput'),v=el.value.trim().slice(0,90);if(!v)return;chatMessage(v,true);if(NM.conn&&NM.conn.open)NM.conn.send({type:'chat',text:v});el.value=''}
+document.getElementById('chatSend').onclick=sendChat;document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
+document.getElementById('chatToggle').onclick=()=>{const c=document.getElementById('chatbox');c.style.display=c.style.display==='block'?'none':'block'};
+document.getElementById('inviteBtn').onclick=()=>{const code=NM.code||'';const txt=code?'Join my Ember Descent room: '+code:'Create an online room first.';if(code&&navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('INVITE COPIED')).catch(()=>toast('ROOM CODE: '+code));else toast(txt)};
+document.getElementById('questBtn').onclick=()=>toast('DAILY: defeat 15 foes • '+daily.kills+'/15 • reward 80 gold');
+document.getElementById('shopBtn').onclick=()=>{document.getElementById('shopPanel').style.display='block';document.getElementById('shopGold').textContent='Gold: '+gold};
+document.getElementById('shopClose').onclick=()=>document.getElementById('shopPanel').style.display='none';
+document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const cost={heal:25,damage:60,health:55,dash:75}[b.dataset.buy];if(gold<cost){toast('NOT ENOUGH GOLD');return}gold-=cost;if(b.dataset.buy==='heal')heal(35);if(b.dataset.buy==='damage')P.m.dmg+=.10;if(b.dataset.buy==='health'){P.mh+=20;P.hp+=20}if(b.dataset.buy==='dash')P.dmax++;document.getElementById('shopGold').textContent='Gold: '+gold;toast('PURCHASED!')});
+function netBind(c,host){
+ NM.conn=c;c.on('open',()=>{NM.mode=host?'host':'guest';netStatus('Connected! Starting co-op run...');netStartRun();});
+ c.on('data',m=>{
+  if(!m||typeof m!=='object')return;
+  if(host&&m.type==='player'){NM.remote=m.p}
+  if(m.type==='chat'&&typeof m.text==='string')chatMessage(m.text.slice(0,90),false)
+  if(host&&m.type==='attack'&&P&&state==='play'){
+   const rp=NM.remote;if(rp){let target=null,bd=190;for(const e of E){if(e.dead||e.sw)continue;const d=Math.hypot(e.x-rp.x,e.y-rp.y);if(d<bd){bd=d;target=e}}
+    if(target){const dx=target.x-rp.x,dy=target.y-rp.y,d=Math.hypot(dx,dy)||1;hitE(target,3.2,dx/d,dy/d,190)}
+   }
+  }
+  if(!host&&m.type==='snapshot'){
+   NM.remote=m.player;
+   if(Array.isArray(m.enemies)){const byId=new Map(E.map((e,i)=>[i,e]));E=m.enemies.map((v,i)=>{const old=byId.get(i);return old?Object.assign(old,v):Object.assign({},v,{kx:0,ky:0,fl:0,cd:1,t:0,t0:0,hc:0,ax:0,ay:1,n:0,n2:0})})}
+   if(m.room&&m.room!==room){room=m.room;toast('Room '+room+' / 12')}
+   if(typeof m.gold==='number')gold=m.gold;
+  }
+ });
+ c.on('close',()=>{NM.conn=null;NM.remote=null;netStatus('Friend disconnected. You can continue solo.')});
+ c.on('error',e=>netStatus('Connection issue: '+(e.type||'network')));
+}
+function createOnlineRoom(){
+ if(!window.Peer){netStatus('Could not load online networking. Check your internet and reload.');return}
+ if(NM.peer)NM.peer.destroy();NM.started=false;NM.mode='host';
+ NM.code=Math.random().toString(36).slice(2,8).toUpperCase();const id='ember-descent-'+NM.code.toLowerCase();
+ netcodeEl.style.display='block';netcodeEl.textContent=NM.code;netStatus('Waiting for a friend. Share this 7-character room code.');
+ try{NM.peer=new Peer(id);NM.peer.on('connection',c=>{netBind(c,true)});NM.peer.on('error',e=>netStatus('Room error: '+(e.type||'try another code')))}
+ catch(e){netStatus('Could not create room. Please retry.')}
+}
+function joinOnlineRoom(){
+ if(!window.Peer){netStatus('Could not load online networking. Check your internet and reload.');return}
+ const code=document.getElementById('joinCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(code.length!==7){netStatus('Enter the 7-character room code.');return}
+ if(NM.peer)NM.peer.destroy();NM.started=false;netStatus('Connecting to room '+code+'...');
+ try{NM.peer=new Peer();NM.peer.on('open',()=>{const c=NM.peer.connect('ember-descent-'+code.toLowerCase(),{reliable:true});netBind(c,false)});NM.peer.on('error',e=>netStatus('Could not join: '+(e.type||'check the code')))}
+ catch(e){netStatus('Connection failed. Please retry.')}
+}
+document.getElementById('soloBtn').onclick=()=>{selectedClass=document.getElementById('classPick').value;NM.mode='solo';NM.started=false;menu.style.display='none';newRun();showGameUI()};
+document.getElementById('hostBtn').onclick=createOnlineRoom;
+document.getElementById('joinBtn').onclick=joinOnlineRoom;
+document.getElementById('joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinOnlineRoom()});
+function netTick(ts){
+ if(!P)return;
+ if(NM.mode==='central'&&cloudSocket?.connected&&cloudRoom&&ts-NM.last>50){NM.last=ts;cloudSocket.emit('player:state',{x:P.x,y:P.y,fa:P.fa,hp:P.hp,hero:selectedClass});}
+ if(!NM.conn||!NM.conn.open)return;
+ if(NM.mode==='guest'){
+  NM.conn.send({type:'player',p:{x:P.x,y:P.y,fa:P.fa,hp:P.hp,hero:selectedClass}});
+  // Send attacks only when the local attack input is actually consumed.
+ }else if(NM.mode==='host'&&ts-NM.last>100){
+  NM.last=ts;NM.conn.send({type:'snapshot',player:{x:P.x,y:P.y,fa:P.fa,hp:P.hp,hero:selectedClass},enemies:E.map(e=>({k:e.k,x:e.x,y:e.y,hp:e.hp,mh:e.mh,r:e.r,dead:e.dead,sw:e.sw,st:e.st})),room,gold});
+ }
+}
+function drawRemote(){
+ const list=Object.values(NM.remotes||{});if(NM.remote)list.push({...NM.remote,username:NM.mode==='host'?'ALLY':'HOST'});
+ for(const q of list){if(!Number.isFinite(q.x)||!Number.isFinite(q.y))continue;X.save();X.translate(q.x,q.y);X.globalCompositeOperation='lighter';
+ X.fillStyle='rgba(110,220,255,.22)';X.beginPath();X.arc(0,-15,27,0,TAU);X.fill();
+ X.shadowColor='#67dfff';X.shadowBlur=18;X.fillStyle='#8deaff';X.beginPath();X.arc(0,-16,10,0,TAU);X.fill();
+ X.strokeStyle='#e4fbff';X.lineWidth=3;X.beginPath();X.moveTo(0,-18);X.lineTo(Math.cos(q.fa||0)*20,-18+Math.sin(q.fa||0)*20);X.stroke();
+ X.globalCompositeOperation='source-over';X.fillStyle='#dffaff';X.font='12px system-ui';X.textAlign='center';X.fillText(String(q.username||'ALLY').slice(0,18),0,-38);X.restore();}
+}
+
+function newRun(){gold=0;room=0;P={x:CX,y:AY+AH-50,vx:0,vy:0,r:11,hp:100+pow*4,mh:100+pow*4,fa:-1.57,dash:0,dcd:0,dc:1,dmax:1,dr:0,dx:0,dy:-1,atk:0,cd:0,combo:0,ct:0,wp:0,inv:0,lvl:1,xp:0,sp:0,lt:0,lx:0,ly:0,vis:null,vis2:0,m:{dmg:1+pow*.05,spd:1,crit:.05,leech:0,reach:1,meter:1,aspd:1,armor:0,gold:1,recharge:0}};if(selectedClass==='vanguard'){P.mh+=30;P.hp+=30;P.m.armor=.12}
+ if(selectedClass==='ranger'){P.m.spd+=.18;P.m.aspd+=.12;P.m.reach+=.15}
+ if(selectedClass==='arcanist'){P.m.dmg+=.12;P.m.meter+=.5;P.sp=20}
+ if(selectedClass==='warden'){P.m.leech=1.5;P.m.armor=.08;P.mh+=12;P.hp+=12}
+ startRoom();state='play'}
+function mk(k,x,y){const d=TY[k],s=k=='boss'?1+Math.max(0,room-5)*.12:1+room*.1;return{k,x,y,vx:0,vy:0,kx:0,ky:0,hp:d.hp*s*(k=='boss'?1.35:1),mh:d.hp*s*(k=='boss'?1.35:1),sp:d.sp,r:d.r,g:d.g,xp:d.xp,sw:0,fl:0,st:'i',cd:rnd(.6,1.6),t:rnd(0,6),t0:0,hc:0,ax:0,ay:1,n:0,n2:0}}
+function spawnE(k){for(let i=0;i<25;i++){const x=rnd(AX+50,AX+AW-50),y=rnd(AY+40,AY+AH-150);if(Math.hypot(x-P.x,y-P.y)>200&&obs.every(b=>Math.hypot(b.x-x,b.y-y)>60)){const e=mk(k,x,y);e.sw=.9+rnd(0,.5);E.push(e);return}}}
+function startRoom(){room++;rs='enter';rt=1.1;E=[];B=[];Pj=[];obs=[];P.x=CX;P.y=AY+AH-40;P.vx=P.vy=0;
+ stones=Array.from({length:40},()=>({x:rnd(AX,AX+AW),y:rnd(AY,AY+AH),r:rnd(4,16)}));
+ if(room%4!==0){for(let i=0,n=3+(Math.random()*3|0);i<n;i++){const o={x:rnd(AX+90,AX+AW-90),y:rnd(AY+70,AY+AH-130),r:22};if(obs.every(b=>Math.hypot(b.x-o.x,b.y-o.y)>130))obs.push(o)}
+  for(let i=0,n=3+room+(Math.random()*2|0);i<n;i++)spawnE(room>=3&&Math.random()<.25?'brute':room>=2&&Math.random()<.4?'arch':'imp')}
+ else{obs.push({x:AX+110,y:AY+110,r:22},{x:AX+AW-110,y:AY+110,r:22},{x:AX+110,y:AY+AH-110,r:22},{x:AX+AW-110,y:AY+AH-110,r:22});const b=mk('boss',CX,AY+120);b.sw=1.4;b.variant=room/4;b.hp*=1+(room/4-1)*.6;b.mh=b.hp;E.push(b)}
+ const names=['','The Forgotten Gate','The Cinder Halls','The Hollow Forge','The Drowned Archive','The Searing Chapel','The Blackened Gallery','The Ember Throne','THE ASH COLOSSUS'];
+ if(room%4===0)toast(['','', '', '', 'BOSS: THE IRON WARDEN','', '', '', 'BOSS: THE CINDER WYRM','', '', '', 'FINAL BOSS: THE ASH COLOSSUS'][room]||'BOSS ENCOUNTER');else toast(names[room]||('Room '+room));daily.rooms++;saveDaily();S.door()}
+// ---------- helpers ----------
+function burst(x,y,n,c,sp=200,life=.5,r=3,g=300){for(let i=0;i<n;i++){const a=rnd(0,TAU),s=rnd(sp*.3,sp);ps.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:life*rnd(.6,1),m:life,c,r:rnd(r*.5,r),g})}}
+const spark=(x,y)=>burst(x,y,6,'#fff',200,.25,2,0);
+function push(o,b){const dx=o.x-b.x,dy=o.y-b.y,d=Math.hypot(dx,dy),m=b.r+o.r;if(d<m&&d>.01){o.x=b.x+dx/d*m;o.y=b.y+dy/d*m}}
+function near(r){let b=null,bd=r;for(const e of E)if(!e.dead&&!e.sw){const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;b=e}}return b}
+function shoot(x,y,dx,dy,sp,dm){B.push({x,y,vx:dx*sp,vy:dy*sp,r:7,dmg:dm,life:4})}
+function ring(x,y,n,sp,dm){const o=rnd(0,.5);for(let i=0;i<n;i++){const a=i/n*TAU+o;shoot(x,y,Math.cos(a),Math.sin(a),sp,dm)}}
+function heal(n){P.hp=Math.min(P.mh,P.hp+n);burst(P.x,P.y-18,6,'#7fe89a',120,.5,3,-60)}
+function hurt(d){const p=P;if(p.inv>0||p.dash>0||state!='play')return;d=Math.max(1,d*(1-p.m.armor));p.hp-=d;p.inv=.9;sh=12;flash=.3;hs=.07;S.hurt();burst(p.x,p.y-16,14,'#ff6a6a',240,.5,3);if(p.hp<=0){p.hp=0;state='dead';eT=0;anyKey=0;S.die();endRun()}}
+function endRun(){emb=Math.floor(gold/20);pow=Math.min(20,pow+emb);try{localStorage.ashenPow=pow}catch(x){}}
+function hitE(e,base,dx,dy,kb){if(e.dead)return;const p=P;let d=base*p.m.dmg;const cr=Math.random()<p.m.crit;if(cr)d*=2;d=Math.max(1,Math.round(d));e.hp-=d;e.fl=.1;const k=e.k=='boss'?.12:e.k=='brute'?.5:1;e.kx=dx*kb*k;e.ky=dy*kb*k;S.hit();hs=cr?.07:.04;sh=Math.max(sh,cr?8:4);p.sp=Math.min(100,p.sp+6*p.m.meter);
+ burst(e.x,e.y-e.r*.6,cr?12:7,cr?'#ffd24a':'#fff',240,.3,3,0);fx.push({x:e.x,y:e.y-e.r-8,txt:d+'',c:cr?'#ffd24a':'#fff',l:.8,s:cr?24:17});if(e.hp<=0){e.dead=1;kill(e)}}
+function kill(e){const p=P;daily.kills++;saveDaily();updateQuest();if(daily.kills>=15&&!daily.claimed){daily.claimed=true;gold+=80;saveDaily();toast('DAILY CONTRACT COMPLETE +80 GOLD')}burst(e.x,e.y-e.r*.5,e.k=='boss'?60:22,'#ff9d4a',e.k=='boss'?500:300,.8,4,200);S.kill();gold+=Math.ceil(e.g*p.m.gold);p.xp+=e.xp;if(p.m.leech)heal(p.m.leech);else if(Math.random()<.1)heal(6);sh=e.k=='boss'?26:Math.max(sh,6);
+ if(e.k=='boss'){B=[];hs=.25;gold+=100;toast('The Ash Colossus falls')}
+ const need=8+p.lvl*6;if(p.xp>=need){p.xp-=need;p.lvl++;p.mh+=8;p.hp=Math.min(p.mh,p.hp+16);p.m.dmg+=.04;toast('Level '+p.lvl+'!');S.lvl()}}
+function choose(i){const o=opts[i];if(!o||state!='boon')return;o[2](P);toast(o[0]);S.boon();state='play';rs='open';S.door();burst(CX,AY+10,30,'#9fe8ff',200,1,3,-60)}
+function nova(){if(NM.mode==='guest'&&NM.conn&&NM.conn.open)NM.conn.send({type:'attack'});const p=P;p.sp=0;p.inv=Math.max(p.inv,.5);S.nova();sh=16;flash=.25;hs=.08;for(const e of E)if(!e.dead&&!e.sw&&Math.hypot(e.x-p.x,e.y-p.y)<170+e.r)hitE(e,7,(e.x-p.x)/150,(e.y-p.y)/150,500);B=[];p.vis2=.35;burst(p.x,p.y-10,50,'#ffb24a',420,.7,4,0)}
+function attack(){if(NM.mode==='guest'&&NM.conn&&NM.conn.open)NM.conn.send({type:'attack'});const p=P,en=near(440);if(en)p.fa=Math.atan2(en.y-p.y,en.x-p.x);const w=p.wp,c=Math.cos(p.fa),s=Math.sin(p.fa),rm=p.m.reach;
+ if(w==0){const fin=p.combo==2,R=(112+(fin?28:0))*rm,half=fin?2.55:2.15;p.cd=(fin?.34:.20)/p.m.aspd;p.atk=.2;p.vis={t:.2,a:p.fa,R,half,w:0};
+  for(const e of E)if(!e.dead&&!e.sw){const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);if(d<R+e.r&&ad(Math.atan2(dy,dx),p.fa)<half)hitE(e,fin?4:2.4,dx/d,dy/d,fin?420:260)}
+  B=B.filter(b=>{if(Math.hypot(b.x-p.x,b.y-p.y)<R&&ad(Math.atan2(b.y-p.y,b.x-p.x),p.fa)<half){spark(b.x,b.y);return false}return true});
+  p.lt=.1;p.lx=c*(fin?380:240);p.ly=s*(fin?380:240);p.combo=(p.combo+1)%3;p.ct=.7;S.slash()}
+ else if(w==1){const L=220*rm;p.cd=.34/p.m.aspd;p.atk=.25;p.vis={t:.22,a:p.fa,R:L,w:1};
+  for(const e of E)if(!e.dead&&!e.sw){const dx=e.x-p.x,dy=e.y-p.y,al=dx*c+dy*s,pe=Math.abs(-dx*s+dy*c);if(al>-18&&al<L+e.r&&pe<e.r+24)hitE(e,3.6,c,s,300)}
+  B=B.filter(b=>{const dx=b.x-p.x,dy=b.y-p.y,al=dx*c+dy*s,pe=Math.abs(-dx*s+dy*c);if(al>0&&al<L&&pe<20){spark(b.x,b.y);return false}return true});
+  p.lt=.08;p.lx=c*200;p.ly=s*200;S.spear()}
+ else{if(Pj.length>=2)return;p.cd=.38/p.m.aspd;Pj.push({x:p.x,y:p.y-12,vx:c*600,vy:s*600,t:0,back:0,hit:new Set(),r:13,rot:0});S.throw()}
+ // Forgiving close-range contact check compensates for the hero/enemy sprite offsets.
+ if(w!==2){const reach=w===0?122:218;let target=null,bd=reach;for(const e of E){if(e.dead||e.sw)continue;const d=Math.hypot(e.x-p.x,e.y-(p.y-12));if(d<bd){bd=d;target=e}}if(target&&target.fl<=0){const dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy)||1;hitE(target,w===0?2.4:3.6,dx/d,dy/d,w===0?260:300)}}
+ if(NM.mode==='central'&&cloudSocket?.connected&&cloudRoom)cloudSocket.emit('game:attack',{x:p.x,y:p.y,fa:p.fa,weapon:w});
+}
+// ---------- update ----------
+function update(dt){const p=P;t+=dt;rt-=dt;
+ if(rs=='enter'&&rt<=0)rs='fight';
+ if(rs=='fight'&&E.length==0){rs='clear';rt=.9}
+ if(rs=='clear'&&rt<=0){if(room<12){state='boon';opts=BO.slice().sort(()=>Math.random()-.5).slice(0,3);sel=1;S.boon()}else{rs='won';rt=2.2}}
+ if(rs=='won'&&rt<=0){state='win';eT=0;anyKey=0;endRun()}
+ if(rs=='open'&&p.y<AY+16&&Math.abs(p.x-CX)<46){startRoom();return}
+ let mx=(I.r?1:0)-(I.l?1:0)+jx+(pg.gx||0),my=(I.d?1:0)-(I.u?1:0)+jy+(pg.gy||0);const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
+ p.inv-=dt;p.cd-=dt;p.ct-=dt;if(p.ct<=0)p.combo=0;p.atk-=dt;p.dcd-=dt;p.vis2-=dt;if(p.vis){p.vis.t-=dt;if(p.vis.t<=0)p.vis=null}
+ if(p.dc<p.dmax){p.dr+=dt;if(p.dr>1.1/(1+p.m.recharge)){p.dr=0;p.dc++}}
+ if(pr.s&&p.dc>0&&p.dash<=0&&p.dcd<=0){p.dash=.17;p.dc--;p.dcd=.12;if(ml>.2){p.dx=mx/ml;p.dy=my/ml}else{p.dx=Math.cos(p.fa);p.dy=Math.sin(p.fa)}p.inv=Math.max(p.inv,.22);S.dash()}
+ if(ml>.2&&p.atk<=0)p.fa=Math.atan2(my,mx);
+ if(p.dash>0){p.dash-=dt;p.vx=p.dx*720;p.vy=p.dy*720;ps.push({x:p.x,y:p.y-12,vx:0,vy:0,l:.25,m:.25,c:'#8fd8ff',r:9,g:0})}
+ else{const sp=215*p.m.spd,k=Math.min(1,18*dt);p.vx+=(mx*sp-p.vx)*k;p.vy+=(my*sp-p.vy)*k}
+ p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.lt>0){p.lt-=dt;p.x+=p.lx*dt;p.y+=p.ly*dt}
+ p.x=cl(p.x,AX+p.r,AX+AW-p.r);p.y=cl(p.y,AY+4,AY+AH-p.r);for(const b of obs)push(p,b);
+ if((I.a||pr.a)&&p.cd<=0&&p.dash<=0)attack();
+ if(pr.w)p.wp=(p.wp+1)%3;for(let i=1;i<4;i++)if(pr[i])p.wp=i-1;
+ if(pr.p&&p.sp>=100)nova();
+ // chakram
+ for(const q of Pj){q.t+=dt;q.rot+=dt*20;if(!q.back&&q.t>.4){q.back=1;q.hit.clear()}
+  if(q.back){const dx=p.x-q.x,dy=p.y-12-q.y,d=Math.hypot(dx,dy)||1;q.vx+=(dx/d*700-q.vx)*Math.min(1,8*dt);q.vy+=(dy/d*700-q.vy)*Math.min(1,8*dt);if(d<22)q.dead=1}
+  q.x+=q.vx*dt;q.y+=q.vy*dt;
+  if(!q.back&&(q.x<AX||q.x>AX+AW||q.y<AY||q.y>AY+AH||obs.some(b=>Math.hypot(b.x-q.x,b.y-q.y)<b.r))){q.back=1;q.hit.clear();q.vx*=-.3;q.vy*=-.3;spark(q.x,q.y)}
+  for(const e of E)if(!e.dead&&!e.sw&&!q.hit.has(e)&&Math.hypot(e.x-q.x,e.y-12-q.y)<e.r+q.r){q.hit.add(e);hitE(e,2.8,q.vx/700,q.vy/700,180)}
+  ps.push({x:q.x,y:q.y,vx:0,vy:0,l:.2,m:.2,c:'#ff9d6a',r:5,g:0})}
+ Pj=Pj.filter(q=>!q.dead);
+ // enemies
+ for(const e of E){if(e.dead)continue;if(e.sw>0){e.sw-=dt;continue}if(rs=='enter'&&e.k=='boss')continue;
+  e.fl=Math.max(0,e.fl-dt);e.t+=dt;e.hc-=dt;e.x+=e.kx*dt;e.y+=e.ky*dt;const kd=Math.pow(.01,dt);e.kx*=kd;e.ky*=kd;
+  const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
+  if(e.k=='imp'){if(e.st=='i'){e.vx=ux*e.sp;e.vy=uy*e.sp;e.cd-=dt;if(d<110&&e.cd<=0){e.st='w';e.t0=.4}}
+   else if(e.st=='w'){e.vx=e.vy=0;e.t0-=dt;e.ax=ux;e.ay=uy;if(e.t0<=0){e.st='l';e.t0=.3}}
+   else{e.vx=e.ax*430;e.vy=e.ay*430;e.t0-=dt;if(e.t0<=0){e.st='i';e.cd=1.4}}}
+  else if(e.k=='arch'){const wn=d<200?-1:d>330?1:0,sw=Math.sin(e.t*.8)*40;e.cd-=dt;
+   if(e.st=='i'){e.vx=ux*e.sp*wn-uy*sw;e.vy=uy*e.sp*wn+ux*sw;if(e.cd<=0){e.st='w';e.t0=.5}}
+   else{e.vx=e.vy=0;e.t0-=dt;e.ax=ux;e.ay=uy;if(e.t0<=0){shoot(e.x,e.y,ux,uy,300,10);e.st='i';e.cd=1.7}}}
+  else if(e.k=='brute'){e.cd-=dt;if(e.st=='i'){e.vx=ux*e.sp;e.vy=uy*e.sp;if(d<95&&e.cd<=0){e.st='w';e.t0=.9}}
+   else{e.vx=e.vy=0;e.t0-=dt;if(e.t0<=0){if(d<100)hurt(22);sh=10;S.land();burst(e.x,e.y,16,'#c9a0c0',260,.5,4,0);e.st='i';e.cd=1.8}}}
+  else{const ph=e.hp>e.mh*.66?1:e.hp>e.mh*.33?2:3;
+   if(e.st=='i'){e.vx=ux*45;e.vy=uy*45;e.cd-=dt;if(e.cd<=0){const q=ph==1?['slam','cw']:ph==2?['slam','cw','spiral']:['slam','cw','spiral','summon'];e.st=q[e.n++%q.length];e.t0=e.st=='slam'?1.1:e.st=='cw'?.85:e.st=='spiral'?2.4:1;S.boss()}}
+   else if(e.st=='slam'){e.vx=e.vy=0;e.t0-=dt;if(e.t0<=0){ring(e.x,e.y,ph>1?16:12,210,10);if(d<140)hurt(26);sh=18;S.nova();burst(e.x,e.y,30,'#ff9d4a',380,.6,4,0);e.st='i';e.cd=1.5-ph*.25}}
+   else if(e.st=='cw'){e.vx=e.vy=0;e.t0-=dt;if(e.t0>.25){e.ax=ux;e.ay=uy}if(e.t0<=0){e.st='cr';e.t0=.65}}
+   else if(e.st=='cr'){e.vx=e.ax*(620+ph*40);e.vy=e.ay*(620+ph*40);e.t0-=dt;if(e.t0<=0){e.st='i';e.cd=1.3-ph*.2}}
+   else if(e.st=='spiral'){e.vx=e.vy=0;e.t0-=dt;e.n2-=dt;if(e.n2<=0){e.n2=.085;const a=e.t*3.2;shoot(e.x,e.y,Math.cos(a),Math.sin(a),200,9);if(ph>2)shoot(e.x,e.y,-Math.cos(a),-Math.sin(a),200,9)}if(e.t0<=0){e.st='i';e.cd=1.2}}
+   else{e.vx=e.vy=0;e.t0-=dt;if(e.t0<=0){spawnE('imp');spawnE('imp');if(Math.random()<.5)spawnE('arch');e.st='i';e.cd=1.6}}}
+  e.x+=e.vx*dt;e.y+=e.vy*dt;e.x=cl(e.x,AX+e.r,AX+AW-e.r);e.y=cl(e.y,AY+e.r,AY+AH-e.r);for(const b of obs)push(e,b);
+  if(e.st=='cr'&&(e.x<=AX+e.r+2||e.x>=AX+AW-e.r-2||e.y<=AY+e.r+2||e.y>=AY+AH-e.r-2)){e.st='i';e.cd=1.2;sh=14;S.land();burst(e.x,e.y,20,'#ff9d4a',300,.5,4,0)}
+  if(e.k!='boss')for(const o of E)if(o!==e&&!o.dead&&o.k!='boss'){const ox=e.x-o.x,oy=e.y-o.y,od=Math.hypot(ox,oy),m=e.r+o.r;if(od<m&&od>0){e.x+=ox/od*(m-od)*.3;e.y+=oy/od*(m-od)*.3}}
+  if(d<e.r+p.r&&e.hc<=0){hurt(e.k=='imp'?(e.st=='l'?16:9):e.k=='arch'?6:e.k=='brute'?14:e.st=='cr'?32:22);e.hc=.8}}
+ E=E.filter(e=>!e.dead);
+ for(const b of B){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(b.x<AX||b.x>AX+AW||b.y<AY||b.y>AY+AH||b.life<=0||obs.some(o=>Math.hypot(o.x-b.x,o.y-b.y)<o.r))b.dead=1;else if(Math.hypot(b.x-p.x,b.y-12-p.y)<b.r+10){b.dead=1;hurt(b.dmg)}}
+ B=B.filter(b=>!b.dead);updFx(dt)}
+function updFx(dt){for(const q of ps){q.l-=dt;q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt}ps=ps.filter(q=>q.l>0);for(const f of fx){f.l-=dt;f.y-=36*dt}fx=fx.filter(f=>f.l>0)}
+// ---------- drawing ----------
+function rp(x,y,w,h,r){X.beginPath();if(X.roundRect)X.roundRect(x,y,Math.max(0,w),h,r);else X.rect(x,y,Math.max(0,w),h)}
+function torch(x){X.save();X.globalCompositeOperation='lighter';const f=.8+.2*Math.sin(t*9+x),g=X.createRadialGradient(x,92,2,x,100,120*f);g.addColorStop(0,'rgba(255,170,80,.45)');g.addColorStop(1,'rgba(255,120,40,0)');X.fillStyle=g;X.fillRect(x-130,0,260,AY+120);X.restore();X.fillStyle='#3a2a20';X.fillRect(x-3,98,6,12);X.fillStyle='#ff9d4a';X.beginPath();X.ellipse(x,92,5,9*f,0,0,TAU);X.fill()}
+function floor(){const pa=PAL[Math.max(0,room-1)%5],g=X.createLinearGradient(0,AY,0,AY+AH);g.addColorStop(0,pa[0]);g.addColorStop(1,pa[1]);X.fillStyle=g;X.fillRect(AX,AY,AW,AH);
+ X.strokeStyle='rgba(255,255,255,.045)';X.lineWidth=1;X.beginPath();for(let x=AX;x<=AX+AW;x+=82){X.moveTo(x,AY);X.lineTo(x,AY+AH)}for(let y=AY;y<=AY+AH;y+=72){X.moveTo(AX,y);X.lineTo(AX+AW,y)}X.stroke();
+ X.fillStyle='rgba(255,255,255,.035)';for(const s of stones){X.beginPath();X.ellipse(s.x,s.y,s.r,s.r*.5,0,0,TAU);X.fill()}
+ const wg=X.createLinearGradient(0,50,0,AY);wg.addColorStop(0,'#0b1020');wg.addColorStop(1,'#1d2640');X.fillStyle=wg;X.fillRect(AX-30,50,AW+60,AY-50);
+ X.strokeStyle='rgba(255,255,255,.05)';X.beginPath();for(let r=0,y=50;y<AY;y+=20,r++){X.moveTo(AX-30,y);X.lineTo(AX+AW+30,y);for(let x=AX-30+(r%2)*30;x<AX+AW+30;x+=60){X.moveTo(x,y);X.lineTo(x,y+20)}}X.stroke();
+ X.fillStyle='#070a12';X.fillRect(0,0,AX-30,H);X.fillRect(AX+AW+30,0,AX-30,H);X.fillRect(0,AY+AH,W,H);
+ X.strokeStyle=pa[2];X.globalAlpha=.35;X.lineWidth=2;X.strokeRect(AX,AY,AW,AH);X.globalAlpha=1;
+ const op=rs=='open';X.fillStyle='#04060c';X.beginPath();X.moveTo(CX-42,AY);X.lineTo(CX-42,80);X.quadraticCurveTo(CX,36,CX+42,80);X.lineTo(CX+42,AY);X.closePath();X.fill();X.strokeStyle=op?pa[2]:'#394560';X.lineWidth=3;X.stroke();
+ if(op){X.save();X.globalCompositeOperation='lighter';const dg=X.createRadialGradient(CX,AY-20,4,CX,AY-20,80);dg.addColorStop(0,pa[2]+'cc');dg.addColorStop(1,pa[2]+'00');X.fillStyle=dg;X.fillRect(CX-90,AY-110,180,150);X.restore()}
+ else{X.strokeStyle='#2a3350';X.lineWidth=2;X.beginPath();for(let x=CX-30;x<=CX+30;x+=15){X.moveTo(x,AY);X.lineTo(x,86)}X.stroke()}
+ for(const x of[AX+90,AX+330,AX+AW-330,AX+AW-90])torch(x)}
+function shadow(r){X.fillStyle='rgba(0,0,0,.42)';X.beginPath();X.ellipse(0,4,r*1.1,r*.45,0,0,TAU);X.fill()}
+function hero(){const p=P,sx=Math.cos(p.fa)>=0?1:-1,mv=Math.hypot(p.vx,p.vy)>25,b=mv?Math.sin(t*14)*2:Math.sin(t*3);X.save();X.translate(p.x,p.y);shadow(14);
+ if(p.inv>0&&((p.inv*20)|0)%2)X.globalAlpha=.4;X.scale(sx,1);
+ X.strokeStyle='#e0384f';X.lineWidth=5;X.lineCap='round';X.beginPath();X.moveTo(-3,-24+b);X.bezierCurveTo(-14,-22+b+Math.sin(t*8)*3,-22,-16+Math.sin(t*8+1)*4,-31-(mv?7:0),-18+Math.sin(t*9)*5);X.stroke();
+ X.strokeStyle='#141b2e';X.lineWidth=5;const s=mv?Math.sin(t*14)*6:0;X.beginPath();X.moveTo(-4,-8);X.lineTo(-4+s,0);X.moveTo(4,-8);X.lineTo(4-s,0);X.stroke();
+ const g=X.createLinearGradient(0,-28,0,0);g.addColorStop(0,'#2c5a82');g.addColorStop(1,'#14243c');X.fillStyle=g;X.strokeStyle='#7fc4e8';X.lineWidth=1.3;X.beginPath();X.moveTo(-10,-26+b);X.bezierCurveTo(-17,-14,-14,-5,-11,-1);X.lineTo(11,-1);X.bezierCurveTo(14,-5,17,-14,10,-26+b);X.closePath();X.fill();X.stroke();
+ X.fillStyle='#f0dcc8';X.beginPath();X.arc(0,-33+b,9,0,TAU);X.fill();X.fillStyle='#223a5e';X.beginPath();X.arc(0,-35+b,10,3.3,6.1);X.fill();X.fillRect(-10,-37+b,6,9);
+ X.fillStyle='#10131c';X.beginPath();X.arc(4,-32+b,1.7,0,TAU);X.arc(-1,-32+b,1.7,0,TAU);X.fill();X.restore();
+ X.save();X.translate(p.x,p.y-16);const c=Math.cos(p.fa),sn=Math.sin(p.fa);X.lineCap='round';
+ if(p.wp==0){X.strokeStyle='#bff3ff';X.shadowColor='#6fd8ff';X.shadowBlur=8;X.lineWidth=3;X.beginPath();X.moveTo(c*8,sn*8);X.lineTo(c*30,sn*30);X.stroke()}
+ else if(p.wp==1){X.strokeStyle='#ffe3a0';X.shadowColor='#ffc050';X.shadowBlur=8;X.lineWidth=3;X.beginPath();X.moveTo(c*4,sn*4);X.lineTo(c*38,sn*38);X.stroke()}
+ else{X.strokeStyle='#ff9d6a';X.shadowColor='#ff7a3a';X.shadowBlur=8;X.lineWidth=3;X.beginPath();X.arc(c*20,sn*20,6,0,TAU);X.stroke()}
+ X.restore()}
+function mob(e){const sx=P.x>=e.x?1:-1,fl=e.fl>0;X.save();X.translate(e.x,e.y);shadow(e.r);X.scale(sx,1);X.lineWidth=1.6;
+ if(e.k=='imp'){X.translate(0,Math.abs(Math.sin(e.t*9))*-3);X.fillStyle=fl?'#fff':'#9d3a68';X.strokeStyle=fl?'#fff':'#ff7aa8';X.beginPath();X.ellipse(0,-14,14,15,0,0,TAU);X.fill();X.stroke();
+  X.fillStyle=fl?'#fff':'#ffd9a0';X.beginPath();X.moveTo(-9,-25);X.lineTo(-15,-39);X.lineTo(-3,-27);X.fill();X.beginPath();X.moveTo(9,-25);X.lineTo(15,-39);X.lineTo(3,-27);X.fill();
+  X.fillStyle='#ffe14a';X.shadowColor='#ffd000';X.shadowBlur=8;X.beginPath();X.ellipse(3,-17,3,4,0,0,TAU);X.ellipse(10,-16,2.4,3.4,0,0,TAU);X.fill()}
+ else if(e.k=='arch'){X.fillStyle=fl?'#fff':'#2b3a2e';X.strokeStyle=fl?'#fff':'#7fe09a';X.beginPath();X.moveTo(-11,0);X.bezierCurveTo(-14,-18,-8,-30,0,-32);X.bezierCurveTo(8,-30,14,-18,11,0);X.closePath();X.fill();X.stroke();
+  X.fillStyle=fl?'#fff':'#e8e2d0';X.beginPath();X.ellipse(2,-24,6,7,0,0,TAU);X.fill();X.fillStyle='#10131c';X.beginPath();X.ellipse(4,-25,1.6,2.6,0,0,TAU);X.fill();
+  X.strokeStyle='#c9a36a';X.lineWidth=2.5;X.beginPath();X.arc(8,-14,15,-1.2,1.2);X.stroke();X.strokeStyle='rgba(255,255,255,.5)';X.lineWidth=1;X.beginPath();X.moveTo(8+15*Math.cos(-1.2),-14+15*Math.sin(-1.2));X.lineTo(8+15*Math.cos(1.2),-14+15*Math.sin(1.2));X.stroke()}
+ else if(e.k=='brute'){X.fillStyle=fl?'#fff':'#5a4a58';X.strokeStyle=fl?'#fff':'#c9a0c0';X.beginPath();X.ellipse(0,-22,24,23,0,0,TAU);X.fill();X.stroke();X.beginPath();X.ellipse(8,-46,10,9,0,0,TAU);X.fill();X.stroke();
+  X.beginPath();X.arc(-26,-10,8,0,TAU);X.arc(26,-10,8,0,TAU);X.fill();X.stroke();X.fillStyle=fl?'#fff':'#e8d0e0';for(const q of[-16,0,16]){X.beginPath();X.moveTo(q-5,-40);X.lineTo(q,-54);X.lineTo(q+5,-40);X.fill()}
+  X.fillStyle='#ff4a4a';X.beginPath();X.arc(11,-47,2,0,TAU);X.arc(5,-47,2,0,TAU);X.fill()}
+ else{const sl=e.st=='slam'?-1:0;X.strokeStyle=fl?'#fff':'#1a0d10';X.lineWidth=16;X.lineCap='round';X.beginPath();X.moveTo(-40,-80);X.quadraticCurveTo(-64,-50+sl*50,-56,-14+sl*60);X.moveTo(40,-80);X.quadraticCurveTo(64,-50+sl*50,56,-14+sl*60);X.stroke();
+  X.fillStyle=fl?'#fff':'#2a1218';X.strokeStyle=fl?'#fff':'#ff7a4a';X.lineWidth=2;X.beginPath();X.moveTo(-44,0);X.bezierCurveTo(-62,-60,-40,-112,0,-120);X.bezierCurveTo(40,-112,62,-60,44,0);X.closePath();X.fill();X.stroke();
+  X.save();X.globalCompositeOperation='lighter';const cg=X.createRadialGradient(0,-62,2,0,-62,34);cg.addColorStop(0,'rgba(255,190,90,.95)');cg.addColorStop(1,'rgba(255,90,30,0)');X.fillStyle=cg;X.beginPath();X.arc(0,-62,26+Math.sin(t*5)*4,0,TAU);X.fill();X.restore();
+  X.fillStyle=fl?'#fff':'#d8cfc4';X.beginPath();X.ellipse(0,-124,19,17,0,0,TAU);X.fill();for(let i=-2;i<=2;i++){X.beginPath();X.moveTo(i*9-5,-136);X.lineTo(i*9,-158+Math.abs(i)*-5);X.lineTo(i*9+5,-136);X.fill()}
+  X.fillStyle='#ff6a2a';X.shadowColor='#ff5a1a';X.shadowBlur=12;X.beginPath();X.ellipse(-6,-124,3,5,0,0,TAU);X.ellipse(7,-124,3,5,0,0,TAU);X.fill()}
+ X.restore()}
+function pillar(o){const pa=PAL[Math.max(0,room-1)%5][2];X.save();X.translate(o.x,o.y);shadow(24);const g=X.createLinearGradient(-20,-60,20,0);g.addColorStop(0,pa);g.addColorStop(1,'#10162a');X.fillStyle=g;X.strokeStyle=pa;X.lineWidth=1.5;X.beginPath();X.moveTo(-19,0);X.lineTo(-13,-48);X.lineTo(0,-72);X.lineTo(13,-48);X.lineTo(19,0);X.closePath();X.fill();X.stroke();
+ X.globalCompositeOperation='lighter';X.globalAlpha=.25+.15*Math.sin(t*2+o.x);X.fillStyle=pa;X.beginPath();X.arc(0,-40,22,0,TAU);X.fill();X.restore()}
+function spawnFx(e){X.save();X.translate(e.x,e.y);const f=1-Math.min(1,e.sw/1.2);X.globalCompositeOperation='lighter';X.strokeStyle='rgba(255,90,70,.8)';X.lineWidth=3;X.beginPath();X.ellipse(0,0,e.r*1.4*f+4,e.r*.6*f+2,0,0,TAU);X.stroke();X.fillStyle='rgba(255,90,70,.25)';X.fill();X.restore()}
+function tele(){X.save();for(const e of E){if(e.dead||e.sw>0)continue;X.fillStyle='rgba(255,70,50,.18)';X.strokeStyle='rgba(255,90,60,.75)';X.lineWidth=2;
+ if(e.st=='w'&&(e.k=='imp'||e.k=='arch')){const L=e.k=='imp'?130:420;X.beginPath();X.moveTo(e.x,e.y);X.lineTo(e.x+e.ax*L,e.y+e.ay*L);X.stroke()}
+ const rg=(r,tt,tm)=>{const f=1-tt/tm;X.beginPath();X.arc(e.x,e.y,r,0,TAU);X.stroke();X.beginPath();X.arc(e.x,e.y,r*f,0,TAU);X.fill()};
+ if(e.k=='brute'&&e.st=='w')rg(100,e.t0,.9);if(e.k=='boss'&&e.st=='slam')rg(140,e.t0,1.1);
+ if(e.k=='boss'&&e.st=='cw'){X.lineWidth=44;X.strokeStyle='rgba(255,70,50,'+(.1+.22*(1-e.t0/.85))+')';X.beginPath();X.moveTo(e.x,e.y);X.lineTo(e.x+e.ax*900,e.y+e.ay*900);X.stroke()}}X.restore()}
+function draw(){X.fillStyle='#05070c';X.fillRect(0,0,W,H);X.save();if(sh>0)X.translate(rnd(-sh,sh),rnd(-sh,sh));floor();tele();
+ const it=[{y:P.y,h:1},...E.filter(e=>!e.dead).map(e=>({y:e.y,e})),...obs.map(o=>({y:o.y,o}))].sort((a,b)=>a.y-b.y);
+ for(const i of it){if(i.h)hero();else if(i.e)i.e.sw>0?spawnFx(i.e):mob(i.e);else pillar(i.o)}
+ const v=P.vis;X.save();X.globalCompositeOperation='lighter';const cy=P.y-14;
+ if(v&&v.w==0){X.globalAlpha=Math.min(1,v.t*5);X.fillStyle='#bff3ff';X.shadowColor='#6fd8ff';X.shadowBlur=20;X.beginPath();X.arc(P.x,cy,v.R,v.a-v.half,v.a+v.half);X.arc(P.x,cy,v.R*.6,v.a+v.half,v.a-v.half,true);X.closePath();X.fill()}
+ if(v&&v.w==1){X.globalAlpha=Math.min(1,v.t*8);X.strokeStyle='#ffe3a0';X.shadowColor='#ffc050';X.shadowBlur=16;X.lineWidth=7;X.lineCap='round';const ex=Math.min(1,(.22-v.t)/.08+.2);X.beginPath();X.moveTo(P.x+Math.cos(v.a)*20,cy+Math.sin(v.a)*20);X.lineTo(P.x+Math.cos(v.a)*v.R*ex,cy+Math.sin(v.a)*v.R*ex);X.stroke()}
+ if(P.vis2>0){const f=1-P.vis2/.35;X.globalAlpha=1-f;X.strokeStyle='#ffb24a';X.shadowColor='#ff8a30';X.shadowBlur=24;X.lineWidth=10;X.beginPath();X.arc(P.x,P.y,170*f,0,TAU);X.stroke()}
+ for(const q of Pj){X.save();X.translate(q.x,q.y);X.rotate(q.rot);X.strokeStyle='#ffb48a';X.shadowColor='#ff7a3a';X.shadowBlur=14;X.lineWidth=4;X.beginPath();X.arc(0,0,11,0,TAU);X.stroke();X.fillStyle='#ffd9b0';for(let i=0;i<3;i++){X.rotate(2.094);X.beginPath();X.moveTo(8,-3);X.lineTo(17,0);X.lineTo(8,3);X.fill()}X.restore()}
+ drawRemote();
+ for(const b of B){X.fillStyle='#ff6a5a';X.shadowColor='#ff3a2a';X.shadowBlur=12;X.beginPath();X.arc(b.x,b.y,b.r,0,TAU);X.fill();X.fillStyle='#fff3e0';X.beginPath();X.arc(b.x,b.y,b.r*.45,0,TAU);X.fill()}
+ for(const q of ps){X.globalAlpha=Math.max(0,q.l/q.m);X.fillStyle=q.c;X.beginPath();X.arc(q.x,q.y,q.r,0,TAU);X.fill()}X.restore();
+ X.textAlign='center';for(const f of fx){X.globalAlpha=Math.min(1,f.l*2);X.font='bold '+f.s+'px Georgia,serif';X.fillStyle=f.c;X.strokeStyle='#000';X.lineWidth=3;X.strokeText(f.txt,f.x,f.y);X.fillText(f.txt,f.x,f.y)}X.globalAlpha=1;X.restore();
+ const lg=X.createRadialGradient(P.x,P.y-14,90,P.x,P.y-14,560);lg.addColorStop(0,'rgba(2,3,8,0)');lg.addColorStop(1,'rgba(2,3,8,.72)');X.fillStyle=lg;X.fillRect(0,0,W,H);
+ if(flash>0){X.fillStyle=`rgba(255,255,255,${flash*.45})`;X.fillRect(0,0,W,H)}
+ if(P.hp<P.mh*.3&&state=='play'){X.fillStyle=`rgba(200,0,20,${.1+.06*Math.sin(t*6)})`;X.fillRect(0,0,W,H)}
+ if(state!='title')hud()}
+function hud(){const p=P;X.textAlign='left';rp(24,22,260,18,9);X.fillStyle='rgba(0,0,0,.6)';X.fill();const g=X.createLinearGradient(24,0,284,0);g.addColorStop(0,'#ff4d5e');g.addColorStop(1,'#ff9a4a');X.fillStyle=g;rp(24,22,260*p.hp/p.mh,18,9);X.fill();
+ X.font='13px Georgia,serif';X.fillStyle='#fff';X.fillText(Math.ceil(p.hp)+' / '+p.mh,32,36);X.fillStyle='rgba(0,0,0,.6)';X.fillRect(24,44,200,5);X.fillStyle='#7fb8ff';X.fillRect(24,44,200*p.xp/(8+p.lvl*6),5);X.fillStyle='#cfe0f5';X.fillText('Lv '+p.lvl,232,50);
+ X.fillStyle='rgba(0,0,0,.6)';X.fillRect(24,54,160,6);X.fillStyle=p.sp>=100?'#ffd24a':'#ff9d4a';if(p.sp>=100){X.shadowColor='#ffb030';X.shadowBlur=10}X.fillRect(24,54,160*p.sp/100,6);X.shadowBlur=0;
+ for(let i=0;i<p.dmax;i++){X.fillStyle=i<p.dc?'#9fe8ff':'rgba(255,255,255,.15)';X.beginPath();X.arc(30+i*18,74,6,0,TAU);X.fill()}
+ X.textAlign='right';X.font='18px Georgia,serif';X.fillStyle='#ffd27a';X.fillText(gold+' ◆',W-26,38);X.font='13px Georgia,serif';X.fillStyle='#9fb4d0';X.fillText('Room '+room+' / 12',W-26,58);if(NM.mode!=='solo'){X.fillStyle='#8deaff';X.fillText('ONLINE CO-OP',W-26,78)}
+ for(let i=0;i<3;i++){const x=W/2-70+i*70,y=H-42,on=p.wp==i;X.save();X.translate(x,y);X.globalAlpha=on?1:.45;X.fillStyle='rgba(8,12,22,.8)';X.strokeStyle=on?'#ffe9a8':'#4a5a78';X.lineWidth=on?2.5:1.5;X.beginPath();X.arc(0,0,on?27:23,0,TAU);X.fill();X.stroke();X.lineWidth=3;X.lineCap='round';
+  X.strokeStyle=['#bff3ff','#ffe3a0','#ff9d6a'][i];X.beginPath();if(i==0){X.moveTo(-9,9);X.lineTo(9,-9)}else if(i==1){X.moveTo(-12,10);X.lineTo(12,-10)}else X.arc(0,0,9,0,TAU);X.stroke();X.restore()}
+ const bo=E.find(e=>e.k=='boss'&&!e.dead&&rs!='enter');if(bo){X.textAlign='center';X.fillStyle='rgba(0,0,0,.6)';rp(W/2-200,70,400,10,5);X.fill();X.fillStyle='#ff6a3a';rp(W/2-200,70,400*Math.max(0,bo.hp)/bo.mh,10,5);X.fill();X.fillStyle='#e8d9b0';X.font='14px Georgia,serif';X.fillText(bo.variant===1?'THE IRON WARDEN':bo.variant===2?'THE CINDER WYRM':'THE ASH COLOSSUS',W/2,64)}
+ if(toastT>0){X.textAlign='center';X.globalAlpha=Math.min(1,toastT);X.font='28px Georgia,serif';X.fillStyle='#fff3cf';X.strokeStyle='#000';X.lineWidth=4;X.strokeText(toastM,W/2,H/2-150);X.fillText(toastM,W/2,H/2-150);X.globalAlpha=1}}
+function overlay(){X.textAlign='center';
+ if(state=='title'){X.fillStyle='rgba(3,5,10,.82)';X.fillRect(0,0,W,H);X.fillStyle='#eef3fa';X.font='58px Georgia,serif';try{X.letterSpacing='8px'}catch(e){}X.fillText('EMBER DESCENT',W/2+4,170);try{X.letterSpacing='0px'}catch(e){}
+  X.font='20px Georgia,serif';X.fillStyle='#ffb87a';X.fillText('An Ashen Star action RPG',W/2,208);X.fillStyle='#9fb4d0';X.font='17px Georgia,serif';X.fillText('Descend twelve brutal rooms. Master three weapons. Break the Ash Colossus.',W/2,262);
+  X.fillStyle='#cfe0f5';X.fillText('Move WASD  |  Attack J  |  Dash K  |  Ember Nova L  |  Swap weapon Q or 1 2 3',W/2,325);X.fillText('Blade combos, spear thrusts, boomerang chakram. Find new boons as danger rises.',W/2,353);X.fillText('Gamepad and touch controls supported',W/2,381);
+  X.globalAlpha=.55+.45*Math.sin(t*3);X.fillStyle='#fff';X.fillText('Press any key or tap to begin',W/2,450);X.globalAlpha=1}
+ if(state=='boon'){X.fillStyle='rgba(3,5,10,.82)';X.fillRect(0,0,W,H);X.fillStyle='#fff3cf';X.font='30px Georgia,serif';X.fillText('Choose a boon',W/2,100);
+  const cs=['#ff9d4a','#9fe8ff','#c79bff'];opts.forEach((o,i)=>{const x=105+i*260,on=sel==i,c=cs[i];X.save();X.translate(x+120,285);if(on)X.scale(1.05,1.05);X.translate(-120,-135);rp(0,0,240,270,16);X.fillStyle='rgba(12,18,34,.95)';X.fill();X.strokeStyle=c;X.lineWidth=on?4:2;X.globalAlpha=on?1:.65;X.stroke();X.globalAlpha=1;
+   X.save();X.globalCompositeOperation='lighter';const g=X.createRadialGradient(120,80,2,120,80,60);g.addColorStop(0,c+'cc');g.addColorStop(1,c+'00');X.fillStyle=g;X.fillRect(40,20,160,120);X.restore();X.fillStyle=c;X.font='46px Georgia,serif';X.fillText(o[0][0],120,96);
+   X.fillStyle='#fff';X.font='24px Georgia,serif';X.fillText(o[0],120,170);X.fillStyle='#b9c8de';X.font='16px Georgia,serif';X.fillText(o[1],120,205);X.fillStyle='#6f7f96';X.fillText(String(i+1),120,250);X.restore()});
+  X.fillStyle='#7d8ea8';X.font='14px Georgia,serif';X.fillText('Tap a card, press 1 2 3, or use left/right and attack',W/2,470)}
+ if(state=='dead'||state=='win'){const w=state=='win';X.fillStyle=w?'rgba(8,6,2,.85)':'rgba(10,2,4,.88)';X.fillRect(0,0,W,H);X.fillStyle=w?'#ffe9a8':'#ff8a8a';X.font='52px Georgia,serif';X.fillText(w?'THE COLOSSUS FALLS':'YOU FELL',W/2,190);
+  X.fillStyle='#cfe0f5';X.font='20px Georgia,serif';X.fillText(w?'The ash settles. The descent is broken—for now.':'The descent claims another ember.',W/2,235);X.fillText('Room '+room+' / 12   |   Level '+P.lvl+'   |   Gold '+gold,W/2,285);
+  X.fillStyle='#ffb87a';X.fillText('+'+emb+' Embers  (each: +5% damage, +4 HP on every run)   Total power: '+pow,W/2,325);
+  if(eT>1){X.globalAlpha=.55+.45*Math.sin(t*3);X.fillStyle='#fff';X.fillText('Press any key or tap to descend again',W/2,410);X.globalAlpha=1}}}
+let last=0;function loop(ts){const dt=Math.min(.033,(ts-last)/1000||0);last=ts;poll();netTick(ts);
+ for(const k of'lrudaspw123'){I[k]=K[k]||pg[k];pr[k]=Pr[k]||(pg[k]&&!pgp[k])}
+ if(state=='title'){t+=dt;if(anyKey&&menu.style.display==='none'){anyKey=0;newRun()}else anyKey=0}
+ else if(state=='play'){if(hs>0)hs-=dt;else update(dt)}
+ else if(state=='boon'){t+=dt;if(pr.l)sel=(sel+2)%3;if(pr.r)sel=(sel+1)%3;if(pr.a||pr.s)choose(sel);for(let i=0;i<3;i++)if(pr[i+1])choose(i);updFx(dt)}
+ else{t+=dt;eT+=dt;if(eT>1&&anyKey){anyKey=0;newRun()}updFx(dt)}
+ sh=Math.max(0,sh-dt*40);flash=Math.max(0,flash-dt);toastT-=dt;draw();overlay();for(const k in Pr)Pr[k]=0;requestAnimationFrame(loop)}
+newRun();E=[];state='title';updateQuest();requestAnimationFrame(loop);
+
+// ---------- central RPG service integration ----------
+const API_BASE=location.origin;
+let cloudToken=localStorage.getItem('ember_cloud_token')||'',cloudSocket=null,cloudUser=null,cloudRoom=null,saveTimer=0;
+const accMsg=document.getElementById('accountMsg'),accPanel=document.getElementById('accountPanel');
+function accountStatus(s){accMsg.textContent=s}
+async function api(path,opts={}){const headers={'Content-Type':'application/json',...(cloudToken?{Authorization:'Bearer '+cloudToken}:{})};const r=await fetch(API_BASE+path,{...opts,headers:{...headers,...(opts.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||'Server request failed');return d}
+function onlineReady(){document.getElementById('onlineTools').style.display='block';menu.style.display='block';netStatus('Signed in as '+cloudUser.username+'. Create or join a central room.');connectCentralSocket();refreshFriends();refreshRooms()}
+async function authenticate(mode){const login=document.getElementById('accLogin'),register=document.getElementById('accRegister');login.disabled=register.disabled=true;accountStatus('Connecting to the Ember account server…');try{const username=document.getElementById('accUser').value.trim(),password=document.getElementById('accPass').value;if(!/^[a-zA-Z0-9_]{3,18}$/.test(username))throw Error('Username must be 3–18 characters: letters, numbers or underscore.');if(password.length<10||password.length>72)throw Error('Password must be 10–72 characters.');const d=await api('/api/auth/'+mode,{method:'POST',body:JSON.stringify({username,password})});cloudToken=d.token;cloudUser=d.user;localStorage.setItem('ember_cloud_token',cloudToken);accountStatus('Welcome, '+cloudUser.username+'. Cloud account connected.');onlineReady()}catch(e){accountStatus((location.protocol==='file:'?'Online accounts need the game server. Start it with npm start, then open http://localhost:3000. ':'')+e.message)}finally{login.disabled=register.disabled=false}}
+document.getElementById('accLogin').onclick=()=>authenticate('login');document.getElementById('accRegister').onclick=()=>authenticate('register');
+document.getElementById('accOffline').onclick=()=>{accPanel.style.display='none';menu.style.display='block';netStatus('Offline mode. Cloud services are disabled.')};
+function connectCentralSocket(){if(cloudSocket)cloudSocket.disconnect();cloudSocket=io({auth:{token:cloudToken}});cloudSocket.on('connect',()=>{accountStatus('Connected to central server as '+cloudUser.username+'.');if(NM.mode==='central'&&NM.code){cloudSocket.emit('room:join',{code:NM.code},ack=>{if(ack?.ok){cloudRoom=NM.code;netStatus('Reconnected to room '+NM.code+'.')}else netStatus(ack?.error||'Could not rejoin room.')})}});cloudSocket.on('connect_error',e=>accountStatus('Realtime connection: '+e.message));cloudSocket.on('party:chat',m=>chatMessage(m.username+': '+m.text,true));cloudSocket.on('room:presence',m=>netStatus('Room '+m.code+' • '+m.players+' player(s) connected.'));cloudSocket.on('room:players',players=>{NM.remotes={};for(const p of players||[])NM.remotes[p.userId]=p});cloudSocket.on('room:player',p=>{if(p.userId!==cloudUser?.id)NM.remotes[p.userId]=p});cloudSocket.on('room:player-left',p=>{delete NM.remotes[p.userId]});cloudSocket.on('game:attack',m=>{if(!m||m.userId===cloudUser?.id||state!=='play'||!Number.isFinite(m.x)||!Number.isFinite(m.y))return;let target=null,bd=m.weapon===1?220:135;for(const e of E){if(e.dead||e.sw)continue;const d=Math.hypot(e.x-m.x,e.y-(m.y-12));if(d<bd){bd=d;target=e}}if(target){const dx=target.x-m.x,dy=target.y-m.y,d=Math.hypot(dx,dy)||1;hitE(target,m.weapon===1?2.2:1.8,dx/d,dy/d,100)}});cloudSocket.on('disconnect',()=>{NM.remotes={};cloudRoom=null})}
+function cloudPayload(){return {version:1,power:pow,gold,room,selectedClass,daily,updatedAt:new Date().toISOString()}}
+async function saveCloud(){if(!cloudToken)return;try{await api('/api/save',{method:'PUT',body:JSON.stringify({save:cloudPayload()})});accountStatus('Progress saved to your online account.')}catch(e){accountStatus('Save failed: '+e.message)}}
+async function loadCloud(){try{const d=await api('/api/save');if(!d.save){accountStatus('No cloud save yet. Start playing, then save.');return}const s=d.save;pow=Math.max(0,Math.min(20,Number(s.power)||0));try{localStorage.ashenPow=pow}catch{}if(s.daily&&typeof s.daily==='object'){daily=s.daily;saveDaily();updateQuest()}selectedClass=s.selectedClass||selectedClass;accountStatus('Cloud progress loaded. Power: '+pow+'. Restart a run to apply all changes.')}catch(e){accountStatus('Load failed: '+e.message)}}
+document.getElementById('cloudSave').onclick=saveCloud;document.getElementById('cloudLoad').onclick=loadCloud;
+async function refreshFriends(){try{const d=await api('/api/friends');const el=document.getElementById('friendList');el.innerHTML='<b>Friends</b><br>'+ (d.friends.length?d.friends.map(f=>`${f.user.username} — ${f.status}${f.online?' • online':''}${f.incoming?' <button data-accept="'+f.id+'">ACCEPT</button>':''}`).join('<br>'):'No friends yet. Add a username above.');el.querySelectorAll('[data-accept]').forEach(b=>b.onclick=async()=>{await api('/api/friends/'+b.dataset.accept+'/accept',{method:'POST'});refreshFriends()})}catch(e){accountStatus(e.message)}}
+document.getElementById('friendAdd').onclick=async()=>{try{await api('/api/friends/request',{method:'POST',body:JSON.stringify({username:document.getElementById('friendName').value.trim()})});accountStatus('Friend request sent.');refreshFriends()}catch(e){accountStatus(e.message)}};
+async function refreshRooms(){try{const d=await api('/api/rooms');const el=document.getElementById('publicRooms');el.innerHTML='<hr><b>PUBLIC SAFE ROOMS</b><br>'+(d.rooms.length?d.rooms.map(r=>`${r.name} — ${r.host} — ${r.players}/${r.max_players} <button data-join="${r.code}">JOIN ${r.code}</button>`).join('<br>'):'No public rooms are open.');el.querySelectorAll('[data-join]').forEach(b=>b.onclick=()=>joinCentralRoom(b.dataset.join))}catch(e){accountStatus(e.message)}}
+document.getElementById('roomRefresh').onclick=refreshRooms;
+async function showInventory(){const panel=document.getElementById('inventoryPanel'),out=document.getElementById('inventoryContent');panel.style.display='block';out.textContent='Loading item catalog…';try{const [cat,inv]=await Promise.all([api('/api/items'),api('/api/inventory')]);const owned=new Map(inv.items.map(x=>[x.id,x.quantity]));out.innerHTML='<p>120 collectible items • Common / Uncommon / Rare / Epic / Legendary</p>'+cat.items.map(x=>`<div style="padding:5px;border-bottom:1px solid #344862"><b style="color:${({Common:'#d7dce5',Uncommon:'#75d69a',Rare:'#62b5ff',Epic:'#c18cff',Legendary:'#ffbd55'})[x.rarity]}">${x.rarity} · ${x.name}</b><br><small>${x.slot} • Power ${x.power} • Owned: ${owned.get(x.id)||0}</small></div>`).join('')}catch(e){out.textContent=e.message}}
+document.getElementById('inventoryOpen').onclick=showInventory;document.getElementById('inventoryClose').onclick=()=>document.getElementById('inventoryPanel').style.display='none';
+document.getElementById('guildCreate').onclick=async()=>{try{const d=await api('/api/guilds',{method:'POST',body:JSON.stringify({name:document.getElementById('guildName').value})});accountStatus('Guild created: '+d.guild.name)}catch(e){accountStatus(e.message)}};
+document.getElementById('reportSend').onclick=async()=>{try{const d=await api('/api/reports',{method:'POST',body:JSON.stringify({username:document.getElementById('reportUser').value,reason:document.getElementById('reportReason').value})});accountStatus('Report submitted. Reference #'+d.reportId)}catch(e){accountStatus(e.message)}};
+
+async function createCentralRoom(visibility){try{if(!cloudSocket?.connected)throw Error('Realtime server is not connected.');const d=await api('/api/rooms',{method:'POST',body:JSON.stringify({name:document.getElementById('roomName').value||'Ember party',visibility})});joinCentralRoom(d.room.code);NM.code=d.room.code;netcodeEl.style.display='block';netcodeEl.textContent=d.room.code;netStatus('Room created. Share code '+d.room.code+' with a friend.');refreshRooms()}catch(e){netStatus(e.message)}}
+function joinCentralRoom(code){if(!cloudSocket?.connected){netStatus('Sign in and connect to the server first.');return}code=String(code||'').trim().toUpperCase();if(code.length!==7){netStatus('Room codes contain 7 characters.');return}cloudSocket.emit('room:join',{code},ack=>{if(!ack?.ok){netStatus(ack?.error||'Could not join room.');return}cloudRoom=code;NM.remotes={};NM.mode='central';NM.code=code;NM.last=0;NM.started=false;netStartRun();netStatus('Connected to central room '+code+'.')})}
+document.getElementById('roomPublic').onclick=()=>createCentralRoom('public');document.getElementById('roomSafe').onclick=async()=>{try{if(!cloudSocket?.connected)throw Error('Sign in and connect first.');const d=await api('/api/rooms/safe',{method:'POST'});joinCentralRoom(d.room.code);netcodeEl.style.display='block';netcodeEl.textContent=d.room.code;netStatus('Joined the public Ember Safe Room. Share this code: '+d.room.code);refreshRooms()}catch(e){netStatus(e.message)}};document.getElementById('roomPrivate').onclick=()=>createCentralRoom('private');
+// Online buttons now use central rooms; no peer-to-peer host is required.
+createOnlineRoom=()=>createCentralRoom('private');joinOnlineRoom=()=>{const c=document.getElementById('joinCode').value.trim().toUpperCase();if(c.length!==7){netStatus('Enter the 7-character room code.');return}joinCentralRoom(c)};
+function sendChat(){const el=document.getElementById('chatInput'),v=el.value.trim().slice(0,180);if(!v)return;if(!cloudSocket?.connected||!cloudRoom){chatMessage('Join a central room before chatting.',true);return}cloudSocket.emit('party:chat',{text:v},ack=>{if(!ack?.ok)chatMessage(ack?.error||'Message could not be sent.',true)});el.value=''}
+// Persist progression periodically and after a run ends. Credentials never enter the game save.
+const originalEndRun=endRun;endRun=function(){originalEndRun();saveCloud()};
+setInterval(()=>{if(cloudToken&&P&&state==='play')saveCloud()},60000);
+if(cloudToken){api('/api/me').then(d=>{cloudUser=d.user;accPanel.style.display='none';onlineReady()}).catch(()=>{cloudToken='';localStorage.removeItem('ember_cloud_token');accountStatus('Your session expired. Please sign in again.')})}
+
+</script></body></html>
